@@ -19,6 +19,8 @@ load_env()
 TOKEN=os.getenv("BOT_TOKEN","").strip()
 ADMINS={int(x) for x in os.getenv("ADMIN_IDS","").split(",") if x.strip().isdigit()}
 SUPPORT=os.getenv("SUPPORT_USERNAME","avenor_studio")
+_inst=os.getenv("INSTAGRAM_USERNAME","").strip().lstrip("@")
+INSTAGRAM_URL=os.getenv("INSTAGRAM_URL","").strip() or (f"https://www.instagram.com/{_inst}/" if _inst else "")
 DB=str(BASE/"avenor.db")
 if not TOKEN or ":" not in TOKEN:
     raise SystemExit("BOT_TOKEN تنظیم نشده! در .env.example توکن @BotFather را بگذارید.")
@@ -54,7 +56,7 @@ def is_admin(uid): return uid in ADMINS
 def main_kb(uid):
     rows=[[B("🎨 خدمات استودیو",callback_data="services"),B("🖼 نمونه‌کارها",callback_data="portfolio")],
           [B("🧾 ثبت سفارش",callback_data="order"),B("🎲 ایده / فال خلاقیت",callback_data="idea")],
-          [B("📞 پشتیبانی",callback_data="support"),B("👤 حساب من",callback_data="profile")]]
+          [B("📸 اینستاگرام ما",callback_data="instagram"),B("📞 پشتیبانی",callback_data="support"),B("👤 حساب من",callback_data="profile")]]
     if is_admin(uid): rows.append([B("⚙️ پنل مدیریت Avenor",callback_data="admin")])
     return K(rows)
 def back(): return K([[B("🔙 بازگشت به منو",callback_data="home")]])
@@ -87,9 +89,17 @@ async def btn(update:Update,ctx:ContextTypes.DEFAULT_TYPE):
         k=d[4:]; s=next(x for x in SERVICES if x[0]==k)
         return await q.edit_message_text(f"{s[1]}\n\n{s[2]}\n\nبرای سفارش روی «ثبت سفارش» بزن.",reply_markup=K([[B("🧾 ثبت سفارش این خدمت",callback_data=f"order:{k}")],[B("🔙 بازگشت",callback_data="services")]]))
     if d=="portfolio":
+        kb=[]
+        if INSTAGRAM_URL: kb.append([B("📸 مشاهده نمونه‌کارها در اینستاگرام",url=INSTAGRAM_URL)])
         link=setting("portfolio_link","")
-        txt="🖼 <b>نمونه‌کارها</b>\n" + (f'<a href="{link}">مشاهده در تلگرام/اینستاگرام</a>' if link else "لینک نمونه‌کارها به‌زودی اینجا قرار می‌گیرد. برای دیدن آثار فعلی به پشتیبانی پیام بده.")
-        return await q.edit_message_text(txt,parse_mode="HTML",reply_markup=back())
+        if link and link!=INSTAGRAM_URL: kb.append([B("🖼 نمونه‌کارها (لینک اضافی)",url=link)])
+        kb.append([B("🔙 بازگشت به منو",callback_data="home")])
+        txt="🖼 <b>نمونه‌کارهای Avenor Studio</b>\n\nبرای دیدن عکس‌ها و ویدیوهای واقعی استودیو، روی دکمهٔ زیر بزن و پیج اینستاگرام ما را ببین: 👇" if INSTAGRAM_URL else "🖼 <b>نمونه‌کارها</b>\nلینک پیج اینستاگرام هنوز تنظیم نشده است."
+        return await q.edit_message_text(txt,parse_mode="HTML",reply_markup=K(kb))
+    if d=="instagram":
+        if INSTAGRAM_URL:
+            return await q.edit_message_text("📸 <b>اینستاگرام Avenor Studio</b>\n\nنمونه‌کارها، پشت صحنه و سفارش از طریق دایرکت اینستاگرام هم اونجاست 👇",parse_mode="HTML",reply_markup=K([[B("📸 رفتن به پیج اینستاگرام",url=INSTAGRAM_URL)],[B("🖼 نمونه‌کارها",callback_data="portfolio")],[B("🔙 بازگشت به منو",callback_data="home")]]))
+        return await q.edit_message_text("📸 اینستاگرام ما به‌زودی اینجا قرار می‌گیرد.",reply_markup=back())
     if d.startswith("order"):
         ctx.user_data["order_service"]=d.split(":")[1] if ":" in d else "general"
         ctx.user_data["awaiting"]="order"
