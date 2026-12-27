@@ -157,6 +157,14 @@ if __name__=="__main__":
     app.add_handler(CallbackQueryHandler(btn)); app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND,txt))
     app.add_error_handler(err)
     print("Avenor Studio Bot running...")
+    _port=os.getenv("PORT")
+    if _port:
+        from http.server import BaseHTTPRequestHandler,HTTPServer
+        from threading import Thread
+        class _H(BaseHTTPRequestHandler):
+            def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"Avenor Bot OK")
+            def log_message(self,*a): pass
+        Thread(target=lambda: HTTPServer(("0.0.0.0",int(_port)),_H).serve_forever(),daemon=True).start()
     try:
         loop=asyncio.get_event_loop()
         if loop.is_closed(): raise RuntimeError
