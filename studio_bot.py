@@ -55,7 +55,7 @@ def is_admin(uid): return uid in ADMINS
 
 def main_kb(uid):
     rows=[[B("🎨 خدمات استودیو",callback_data="services"),B("🖼 نمونه‌کارها",callback_data="portfolio")],
-          [B("🧾 ثبت سفارش",callback_data="order"),B("🎲 ایده / فال خلاقیت",callback_data="idea")],
+          [B("🧾 ثبت سفارش",callback_data="order")],
           [B("📸 اینستاگرام ما",callback_data="instagram"),B("📞 پشتیبانی",callback_data="support"),B("👤 حساب من",callback_data="profile")]]
     if is_admin(uid): rows.append([B("⚙️ پنل مدیریت Avenor",callback_data="admin")])
     return K(rows)
@@ -113,9 +113,6 @@ async def btn(update:Update,ctx:ContextTypes.DEFAULT_TYPE):
     if d=="profile":
         with conn() as c: r=c.execute("SELECT COUNT(*) FROM orders WHERE user_id=?",(uid,)).fetchone()
         return await q.edit_message_text(f"👤 {q.from_user.first_name}\n🆔 {uid}\n🔖 @{q.from_user.username or '-'}\n🧾 سفارش‌های شما: {r[0]}",reply_markup=back())
-    if d=="idea":
-        ideas=["امروز: یک پست دو اسلایدی قبل/بعد منتشر کن 📸","رنگ مکمل برندت را در یک استوری تست کن 🎨","یک ریلز ۱۵ ثانیه‌ای از پشت صحنه بگیر 🎬","عنوان‌های تیزر را با AI طوفان فکری کن ✨"]
-        return await q.edit_message_text(f"💡 ایده امروز:\n{random.choice(ideas)}",reply_markup=K([[B("💡 ایده دیگر",callback_data="idea")],[B("🔙 بازگشت",callback_data="home")]]))
     if d=="admin" and is_admin(uid):
         return await q.edit_message_text("⚙️ <b>پنل مدیریت Avenor Studio</b>",parse_mode="HTML",reply_markup=admin_kb())
     if d.startswith("adm:") and is_admin(uid):
