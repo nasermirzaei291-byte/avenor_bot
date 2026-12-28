@@ -79,7 +79,7 @@ async def stats_cmd(update,ctx):
 
 async def btn(update:Update,ctx:ContextTypes.DEFAULT_TYPE):
     q=update.callback_query
-    try: await q.answer()
+    try: await asyncio.wait_for(q.answer(), timeout=3)
     except Exception as e: print("ANSWER_ERROR", repr(e))
     uid=q.from_user.id; upsert(q.from_user)
     print("BUTTON_CLICKED", q.data, uid)
