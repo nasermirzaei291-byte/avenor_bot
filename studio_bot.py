@@ -171,12 +171,19 @@ if __name__=="__main__":
     print("Avenor Studio Bot running...")
     _port=os.getenv("PORT")
     if _port:
-        from http.server import BaseHTTPRequestHandler,HTTPServer
+        from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
         from threading import Thread
         class _H(BaseHTTPRequestHandler):
-            def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"Avenor Bot OK")
+            protocol_version="HTTP/1.1"
+            def _ok(self):
+                body=b"Avenor Bot OK"
+                self.send_response(200); self.send_header("Content-Type","text/plain"); self.send_header("Content-Length",str(len(body))); self.end_headers()
+                if self.command!="HEAD": self.wfile.write(body)
+            do_GET=_ok; do_HEAD=_ok
             def log_message(self,*a): pass
-        Thread(target=lambda: HTTPServer(("0.0.0.0",int(_port)),_H).serve_forever(),daemon=True).start()
+        srv=ThreadingHTTPServer(("0.0.0.0",int(_port)),_H)
+        print(f"Web server listening on {_port}", flush=True)
+        Thread(target=srv.serve_forever,daemon=True).start()
     try:
         loop=asyncio.get_event_loop()
         if loop.is_closed(): raise RuntimeError
