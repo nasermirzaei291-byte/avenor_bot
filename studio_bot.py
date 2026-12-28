@@ -78,7 +78,11 @@ async def stats_cmd(update,ctx):
     await update.message.reply_text(f"📊 کاربران: {t}\n🧾 سفارش باز: {o}")
 
 async def btn(update:Update,ctx:ContextTypes.DEFAULT_TYPE):
-    q=update.callback_query; await q.answer(); uid=q.from_user.id; upsert(q.from_user)
+    q=update.callback_query
+    try: await q.answer()
+    except Exception as e: print("ANSWER_ERROR", repr(e))
+    uid=q.from_user.id; upsert(q.from_user)
+    print("BUTTON_CLICKED", q.data, uid)
     if banned(uid): return await q.edit_message_text("⛔️ شما مسدود شده‌اید.")
     d=q.data
     if d=="home": return await start(update,ctx)
@@ -124,7 +128,8 @@ async def btn(update:Update,ctx:ContextTypes.DEFAULT_TYPE):
             with conn() as c: rows=c.execute("SELECT id,user_id,service,substr(detail,1,80) FROM orders WHERE status='open' ORDER BY id DESC LIMIT 20").fetchall()
             txt="🧾 سفارش‌های باز:\n"+"\n".join(f"#{i} | 👤{u} | {s}\n{d}" for i,u,s,d in rows) if rows else "سفارش بازی وجود ندارد."
             return await q.edit_message_text(txt,reply_markup=admin_kb())
-    await q.answer("به‌زودی",show_alert=True)
+    try: await q.answer("به‌زودی",show_alert=True)
+    except Exception: pass
 
 async def txt(update:Update,ctx:ContextTypes.DEFAULT_TYPE):
     u=update.effective_user; upsert(u)
